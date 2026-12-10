@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ErgoMouse v2 — 3D prototype</title>
+<title>ErgoMouse v2.1 — 3D prototype</title>
 <meta name="claude:search" content="Interactive 3D viewer of an improved ergonomic vertical mouse prototype, developed from a clay model and student user research. Rotate the model, click numbered hotspots to see each design change and the research behind it, switch S/M/L hand sizes, and simulate the vibrating break reminder. Looks like an industrial-design product turntable with a spec sheet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -71,7 +71,7 @@ button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 </style>
 <section class="hero">
   <div class="stage" id="stage">
-    <div class="ttl"><h1>ErgoMouse v2</h1><p data-t="sub"></p></div>
+    <div class="ttl"><h1>ErgoMouse v2.1</h1><p data-t="sub"></p></div>
     <div class="lang" role="group" aria-label="Language"><button id="lEN" aria-pressed="true">EN</button><button id="lVI" aria-pressed="false">VI</button></div>
     <div class="load" id="load">Loading model…</div>
     <div id="spots"></div>
@@ -81,6 +81,7 @@ button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
     </div>
     <div class="bar">
       <div class="seg" role="group" aria-label="View" id="views"></div>
+      <div class="seg" role="group" aria-label="Tilt" id="angles"></div>
       <div class="seg" role="group" aria-label="Size" id="sizes"></div>
       <button class="btn go" id="remind" data-t="rem"></button>
       <button class="btn" id="spin" aria-pressed="true" data-t="spin"></button>
@@ -153,9 +154,11 @@ td:last-child{color:var(--mut);font-size:14px;width:26%}
 <section class="band pr" style="border-top:0;padding-top:0"><div class="wrap">
   <h3 style="font-size:20px" data-t="dlH"></h3>
   <div class="dl">
-    <a href="models/ErgoMouse_v2_S.stl" download>STL — S <small>115 × 78 × 55 mm</small></a>
-    <a href="models/ErgoMouse_v2_M.stl" download>STL — M <small>125 × 85 × 60 mm</small></a>
-    <a href="models/ErgoMouse_v2_L.stl" download>STL — L <small>135 × 91 × 65 mm</small></a>
+    <a href="models/ErgoMouse_v2.1_M_40deg.stl" download>M · 40° <small>125 × 85 × 58 mm</small></a>
+    <a href="models/ErgoMouse_v2.1_S_40deg.stl" download>S · 40° <small>115 × 81 × 56 mm</small></a>
+    <a href="models/ErgoMouse_v2.1_L_40deg.stl" download>L · 40° <small>135 × 88 × 60 mm</small></a>
+    <a href="models/ErgoMouse_v2.1_M_35deg.stl" download>M · 35° <small>125 × 85 × 50 mm</small></a>
+    <a href="models/ErgoMouse_v2.1_M_45deg.stl" download>M · 45° <small>125 × 85 × 67 mm</small></a>
   </div>
 </div></section>
 
@@ -177,8 +180,8 @@ const T={
   s1:'palm tilt, inside the 35–45° range all six testers found natural',s2:'long — extended at the front, where the clay felt short',s3:'printable sizes for different hands',
   evH:'Every change traces back to research',c1:'Change',c2:'What we heard',c3:'Source',
   evN:'Small sample (6 interviews + 6 round-2 testers, personal network). Ratings are self-reported. V2 is a test prototype: longer use is still needed before claiming it reduces discomfort.',
-  prH:'Print it for hands-on testing',prN:'Print one size first and check fit; the grooves only mark button positions — buttons, wheel and the light are non-working in this print. Lay the flat base on the bed; no supports are needed for most printers (only ~31 mm² overhangs, under the side keys).',
-  views:['3/4','Front','Thumb side','Top'],dlH:'Download print files',dim:'mm (L × W × H)'},
+  prH:'Print it for hands-on testing',prN:'Start with M · 40°. To let testers compare angles, print M at 35°, 40° and 45° (the range from Round 2) and ask which feels most natural. Print one size first and check fit; the grooves only mark button positions — buttons, wheel and the light are non-working in this print. Lay the flat base on the bed; no supports are needed for most printers (the only overhangs are small bridges inside the wheel slot).',
+  views:['3/4','Front','Thumb side','Top'],dlH:'Download print files (v2.1)',ang:'Tilt',dim:'mm (L × W × H)'},
  vi:{sub:'Chuột nghiêng có nhắc nghỉ tích hợp — phát triển từ mô hình đất sét và hai vòng nghiên cứu người dùng với sinh viên thiết kế.',
   rail:'Các cải tiến — bấm vào số',rem:'Mô phỏng nhắc nghỉ',spin:'Tự xoay',
   tT:'Nghỉ tay chút nhé',tS:'Đã dùng chuột 60 phút. Hãy thả lỏng tay vài phút.',tB:'Nghỉ ngay',tZ:'Hoãn 10 phút',tD:'Bỏ qua',
@@ -188,8 +191,8 @@ const T={
   s1:'độ nghiêng lòng bàn tay, trong khoảng 35–45° cả 6 người test đều thấy tự nhiên',s2:'chiều dài — kéo dài phía trước, nơi mẫu đất sét bị ngắn',s3:'ba cỡ in cho các bàn tay khác nhau',
   evH:'Mỗi cải tiến đều dựa trên nghiên cứu',c1:'Cải tiến',c2:'Điều người dùng nói',c3:'Nguồn',
   evN:'Mẫu nhỏ (6 phỏng vấn + 6 người test vòng 2, từ người quen). Mức đau là tự đánh giá. V2 là mẫu thử: cần dùng lâu hơn trước khi kết luận giảm khó chịu.',
-  prH:'In ra để mọi người cầm thử',prN:'In một cỡ trước để kiểm tra độ vừa tay; các rãnh chỉ đánh dấu vị trí nút — nút, con lăn và đèn không hoạt động trong bản in này. Đặt mặt đáy phẳng xuống bàn in; đa số máy in không cần support (chỉ ~31 mm² phần nhô, dưới phím bên hông).',
-  views:['3/4','Trước','Cạnh ngón cái','Trên'],dlH:'Tải file in 3D',dim:'mm (D × R × C)'}};
+  prH:'In ra để mọi người cầm thử',prN:'Bắt đầu với M · 40°. Muốn người test so sánh góc, in thêm M 35° và 45° (khoảng từ vòng 2) rồi hỏi góc nào tự nhiên nhất. In một cỡ trước để kiểm tra độ vừa tay; các rãnh chỉ đánh dấu vị trí nút — nút, con lăn và đèn không hoạt động trong bản in này. Đặt mặt đáy phẳng xuống bàn in; đa số máy in không cần support (phần nhô duy nhất là các đoạn bắc cầu nhỏ trong khe con lăn).',
+  views:['3/4','Trước','Cạnh ngón cái','Trên'],dlH:'Tải file in 3D (v2.1)',ang:'Góc',dim:'mm (D × R × C)'}};
 const F=[
  {k:'tilt',en:['40° handshake tilt','Palm rotates toward a handshake posture instead of lying flat, easing forearm twist.','R2: all 6 testers said 35–45° “feels natural”; Ellie: “helps relieve tension”.'],
            vi:['Nghiêng 40° kiểu bắt tay','Lòng bàn tay xoay về tư thế bắt tay thay vì úp phẳng, giảm xoắn cẳng tay.','Vòng 2: cả 6 người đều nói 35–45° “tự nhiên”; Ellie: “giảm căng”.']},
@@ -210,10 +213,11 @@ const F=[
 const EV=[
  [0,'Johnson & Odell 2015; Feathers et al. 2013; Round 2'],[1,'Workshop notes'],[2,'Feedback notes'],[3,'Feedback notes; survey Q10'],
  [4,'Selected direction; Round 2 (Jean, Isaiah)'],[5,'Round 2 (Holly, Ellie, Jean)'],[6,'Survey P2, P6'],[7,'Round 2; Dennerlein 2014']];
-const PR=[['Material','PLA or PETG'],['Layer height','0.2 mm'],['Infill','15% gyroid'],['Walls','3 perimeters'],['Supports','None (flat base)'],['Orientation','Flat base on the bed']];
-const PRvi=[['Vật liệu','PLA hoặc PETG'],['Độ dày lớp','0,2 mm'],['Infill','15% gyroid'],['Thành','3 lớp viền'],['Support','Không cần (đáy phẳng)'],['Hướng in','Đáy phẳng úp xuống bàn']];
-const SP={"tilt":[-10,6,49],"front":[60,-2,12],"wheel":[32,-3,34.2],"side":[21,31.4,34],"led":[-22,18.2,57.2],"snooze":[-6,-14,31.5],"thumb":[-4,40,20],"pinky":[-5,-38,5]};
-const SIZES=[['S',.92,'115 × 78 × 55'],['M',1,'125 × 85 × 60'],['L',1.08,'135 × 91 × 65']];
+const PR=[['Material','PLA or PETG'],['Layer height','0.2 mm'],['Infill','15% gyroid'],['Walls','3 perimeters'],['Supports','None (flat base)'],['Orientation','Flat base on the bed'],['Filament (est.)','≈70–90 g PLA']];
+const PRvi=[['Vật liệu','PLA hoặc PETG'],['Độ dày lớp','0,2 mm'],['Infill','15% gyroid'],['Thành','3 lớp viền'],['Support','Không cần (đáy phẳng)'],['Hướng in','Đáy phẳng úp xuống bàn'],['Nhựa (ước tính)','≈70–90 g PLA']];
+const SPA={"35": {"tilt": [-10, 6, 43.2], "front": [60, -2, 12], "wheel": [32.0, -3.0, 30.9], "side": [21.0, 31.9, 30.0], "led": [-22, 18.2, 49.3], "snooze": [-6.0, -14.0, 28.5], "thumb": [-4, 40, 20], "pinky": [-5, -38, 5]}, "40": {"tilt": [-10, 6, 49.0], "front": [60, -2, 12], "wheel": [32.0, -3.0, 34.2], "side": [21.0, 33.4, 34.0], "led": [-22, 18.2, 56.8], "snooze": [-6.0, -14.0, 31.5], "thumb": [-4, 40, 20], "pinky": [-5, -38, 5]}, "45": {"tilt": [-10, 6, 55.7], "front": [60, -2, 12], "wheel": [32.0, -3.0, 38.0], "side": [21.0, 34.4, 40.0], "led": [-22, 18.2, 65.4], "snooze": [-6.0, -14.0, 34.9], "thumb": [-4, 40, 20], "pinky": [-5, -38, 5]}};let ang=40;const SP=SPA[40];
+const SIZES=[['S',[.92,.96,.97]],['M',[1,1,1]],['L',[1.08,1.04,1.03]]];const HM={35:50,40:57.9,45:67};
+const dimTxt=()=>{const s=SIZES[sizeI][1];return `${Math.round(125.4*s[0])} × ${Math.round(84.6*s[1])} × ${Math.round(HM[ang]*s[2])}`};
 let lang='en',cur=-1,sizeI=1;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -226,7 +230,8 @@ function render(){
   $('#prGrid').innerHTML=(lang==='en'?PR:PRvi).map(([a,b])=>`<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('');
   $('#views').innerHTML=t.views.map((v,i)=>`<button data-v="${i}" aria-pressed="false">${esc(v)}</button>`).join('');
   $('#sizes').innerHTML=SIZES.map((s,i)=>`<button data-s="${i}" aria-pressed="${i===sizeI}">${s[0]}</button>`).join('');
-  $('#dim').textContent=`${SIZES[sizeI][2]} ${t.dim}`;
+  $('#dim').textContent=`${dimTxt()} ${t.dim}`;
+  $('#angles').innerHTML=[35,40,45].map(a=>`<button data-a="${a}" aria-pressed="${a===ang}">${a}°</button>`).join('');
   $('#lEN').setAttribute('aria-pressed',lang==='en');$('#lVI').setAttribute('aria-pressed',lang==='vi');
   $('#spots').innerHTML=F.map((f,i)=>`<button class="spot${i===cur?' on':''}" data-i="${i}" aria-label="${esc(f[lang][0])}">${i+1}</button>`).join('');
   spotEls=[...document.querySelectorAll('.spot')];
@@ -253,21 +258,25 @@ const disc=new THREE.Mesh(new THREE.RingGeometry(88,90,96),new THREE.MeshBasicMa
 const g=new THREE.Group();g.rotation.x=-Math.PI/2;scene.add(g);
 const inner=new THREE.Group();inner.position.set(0,-3,0);g.add(inner);
 const anchors=F.map(f=>{const o=new THREE.Object3D();o.position.set(...SP[f.k]);inner.add(o);return o});
-let mesh=null,ledIdx=[],baseCol=null;
-async function getModel(){const r=await fetch('ergomouse_v2.glb');if(!r.ok)throw 0;const tot=+r.headers.get('Content-Length')||2150000;const rd=r.body.getReader();let got=0,parts=[];
+let mesh=null,ledIdx=[],baseCol=null,modelObj=null;const cache={};
+const SRC=d=>`ergomouse_v21_${d}.glb`;
+async function getModel(d){const url=SRC(d);const r=await fetch(url);if(!r.ok)throw 0;const tot=+r.headers.get('Content-Length')||2900000;const rd=r.body.getReader();let got=0,parts=[];
   for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$('#load').textContent=`Loading model… ${Math.min(99,Math.round(got/tot*100))}%`}
-  return await new Blob(parts).arrayBuffer()}
-getModel().then(buf=>new GLTFLoader().parse(buf,'',gl=>{
-  gl.scene.traverse(o=>{if(o.isMesh){mesh=o;o.castShadow=true;o.receiveShadow=true;
-    o.material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:0,envMapIntensity:.55});
-    o.geometry.computeVertexNormals();}});
-  inner.add(gl.scene);
-  const c=mesh.geometry.attributes.color;baseCol=c.array.slice();
-  const n=c.normalized?1:0;
-  for(let i=0;i<c.count;i++){const r=c.getX(i),gg=c.getY(i),b=c.getZ(i);if(gg>.55&&r<.25&&b>.5)ledIdx.push(i)}
-  $('#load').remove();
-},()=>{$('#load').textContent='Model could not load.'})).catch(()=>{$('#load').textContent='Model could not load.'});
-
+  const buf=await new Blob(parts).arrayBuffer();if(!url.endsWith('.txt'))return buf;
+  const bin=atob(new TextDecoder().decode(buf).trim());const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer}
+function parse(buf){return new Promise((ok,no)=>new GLTFLoader().parse(buf,'',gl=>{let m=null;gl.scene.traverse(o=>{if(o.isMesh){m=o;o.castShadow=true;o.receiveShadow=true;
+  o.material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:0,envMapIntensity:.55});o.geometry.computeVertexNormals()}});ok({obj:gl.scene,mesh:m})},no))}
+async function loadAngle(d){
+  ang=d;render();const ld=$('#load');ld.style.display='grid';
+  try{if(!cache[d])cache[d]=await parse(await getModel(d));
+    if(ang!==d)return;
+    if(modelObj)inner.remove(modelObj);if(remindT>0)endRem();
+    modelObj=cache[d].obj;mesh=cache[d].mesh;inner.add(modelObj);
+    const c=mesh.geometry.attributes.color;baseCol=c.array.slice();ledIdx=[];
+    for(let i=0;i<c.count;i++){const r=c.getX(i),gg=c.getY(i),b=c.getZ(i);if(gg>.55&&r<.25&&b>.5)ledIdx.push(i)}
+    anchors.forEach((a,i)=>a.position.set(...SPA[d][F[i].k]));ld.style.display='none';
+  }catch(e){ld.textContent='Model could not load.'}
+}
 const VIEWS=[[230,170,250],[340,40,0],[30,70,-340],[0,380,1]];
 let fly=null;
 function goView(p,t=[0,26,0]){fly={p:new THREE.Vector3(...p),t:new THREE.Vector3(...t)};}
@@ -286,6 +295,7 @@ document.addEventListener('click',e=>{
   const f=e.target.closest('.feat,.spot');if(f)return pick(+f.dataset.i);
   const v=e.target.closest('[data-v]');if(v){ctl.autoRotate=false;$('#spin').setAttribute('aria-pressed','false');return goView(VIEWS[+v.dataset.v])}
   const s=e.target.closest('[data-s]');if(s){sizeI=+s.dataset.s;render();return}
+  const an=e.target.closest('[data-a]');if(an){loadAngle(+an.dataset.a);return}
 });
 $('#lEN').onclick=()=>{lang='en';try{localStorage.setItem('ergo-lang',lang)}catch(e){}render()};
 $('#lVI').onclick=()=>{lang='vi';try{localStorage.setItem('ergo-lang',lang)}catch(e){}render()};
@@ -293,7 +303,7 @@ $('#spin').onclick=()=>{ctl.autoRotate=!ctl.autoRotate;$('#spin').setAttribute('
 ctl.addEventListener('start',()=>{fly=null});
 
 // reminder simulation: light pulse + vibration + on-screen prompt
-let remindT=-1;
+let remindT=-1;loadAngle(40);
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 $('#remind').onclick=()=>{remindT=performance.now();pick(4);setTimeout(()=>$('#toast').classList.add('show'),700)};
 const endRem=()=>{remindT=-1;$('#toast').classList.remove('show');setLed(-1)};
@@ -305,7 +315,7 @@ function setLed(k){if(!mesh)return;const c=mesh.geometry.attributes.color;
 const v3=new THREE.Vector3(),ray=new THREE.Raycaster();let fr=0;
 function loop(now){
   requestAnimationFrame(loop);
-  const s=SIZES[sizeI][1];g.scale.lerp(new THREE.Vector3(s,s,s),.15);
+  const s=SIZES[sizeI][1];g.scale.lerp(new THREE.Vector3(...s),.15);
   if(fly){cam.position.lerp(fly.p,.08);ctl.target.lerp(fly.t,.08);if(cam.position.distanceTo(fly.p)<.5)fly=null}
   g.position.set(0,0,0);
   if(remindT>0){const t=(now-remindT)/1000;
