@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ErgoMouse v2 — 3D prototype</title>
+<meta name="claude:search" content="Interactive 3D viewer of an improved ergonomic vertical mouse prototype, developed from a clay model and student user research. Rotate the model, click numbered hotspots to see each design change and the research behind it, switch S/M/L hand sizes, and simulate the vibrating break reminder. Looks like an industrial-design product turntable with a spec sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm industrial-design studio presenting a prototype to a class crit
+   IDEA: a product turntable + spec sheet — the clay model grown into a printable part
+   PICTURE: the live 3D mouse, large, with numbered callouts tied to research
+   COLOUR and TYPE: clay white model on deep graphite-green, teal = break light, coral = shortcut keys; Archivo + Inter
+   LAYOUT: stage (3D) with feature rail beside it; below, clay→v2 story, evidence table, print settings */
+:root{color-scheme:light dark;--bg:light-dark(#f2eee6,#121614);--ink:light-dark(#18201d,#ebe7df);--mut:light-dark(#5d6661,#a4ada8);--stage:#1b2421;--line:light-dark(#d9d2c4,#2a3430);--card:light-dark(#fbf9f4,#1a201d);--teal:#28c8be;--coral:#e86a4c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:min(92vh,860px);background:var(--stage);color:#ebe7df}
+.stage{position:relative;min-height:520px;overflow:hidden}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.ttl{position:absolute;left:clamp(16px,3vw,36px);top:clamp(16px,3vw,32px);z-index:3;pointer-events:none;max-width:520px}
+.ttl h1{font-size:clamp(30px,4vw,48px);font-weight:700}
+.ttl p{margin:.5em 0 0;color:#b9c3be;font-size:16px;max-width:44ch}
+.lang{position:absolute;right:16px;top:16px;z-index:4;display:flex;border:1px solid #3a4742;border-radius:999px;overflow:hidden}
+.lang button{background:none;border:0;color:#b9c3be;padding:10px 14px;min-height:44px}
+.lang button[aria-pressed=true]{background:#ebe7df;color:#18201d}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:#b9c3be;font-size:15px;z-index:2}
+.spot{position:absolute;z-index:3;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:2px solid #fff;background:rgba(27,36,33,.85);color:#fff;font:600 13px Inter,sans-serif;display:grid;place-items:center;transition:opacity .2s,transform .2s;padding:0}
+.spot.on{background:var(--teal);color:#0d1b19;transform:scale(1.18)}
+.spot.hid{opacity:.28}
+.bar{position:absolute;left:0;right:0;bottom:0;z-index:4;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px clamp(12px,3vw,28px);background:linear-gradient(transparent,rgba(12,17,15,.85))}
+.seg{display:flex;border:1px solid #3a4742;border-radius:12px;overflow:hidden}
+.seg button,.btn{background:rgba(255,255,255,.04);border:0;color:#ebe7df;padding:10px 14px;min-height:44px}
+.seg button+button{border-left:1px solid #3a4742}
+.seg button[aria-pressed=true]{background:#ebe7df;color:#18201d}
+.btn{border:1px solid #3a4742;border-radius:12px}
+.btn.go{background:var(--teal);color:#0d1b19;border-color:var(--teal);font-weight:600}
+.dim{color:#b9c3be;font-size:14px;margin-left:auto;white-space:nowrap}
+.toast{position:absolute;z-index:5;left:50%;bottom:96px;transform:translate(-50%,-10px);opacity:0;pointer-events:none;background:#f7f4ee;color:#18201d;border-radius:16px;padding:18px 20px;width:min(340px,86%);box-shadow:0 20px 50px rgba(0,0,0,.4);transition:.25s}
+.toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast b{font:700 20px Archivo,sans-serif;display:block}
+.toast small{color:#5d6661;display:block;margin:4px 0 12px;font-size:14px}
+.toast div{display:flex;gap:8px;flex-wrap:wrap}
+.toast button{border:1px solid #cfc7b8;background:#fff;border-radius:10px;padding:9px 12px;min-height:44px;font-size:14px}
+.toast button.go{background:#18201d;color:#fff;border-color:#18201d}
+.rail{background:#141b18;border-left:1px solid #26302c;overflow:auto;max-height:min(92vh,860px);padding:20px 16px}
+.rail h2{font-size:15px;font-family:Inter,sans-serif;font-weight:600;color:#b9c3be;margin:4px 6px 12px}
+.feat{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:14px;color:#ebe7df;padding:12px 10px;margin-bottom:4px}
+.feat:hover{background:#1b2421}
+.feat.on{background:#1f2b27;border-color:#2f4a43}
+.feat i{font-style:normal;width:28px;height:28px;border-radius:50%;border:1.5px solid #7d8a84;display:grid;place-items:center;font-size:13px;font-weight:600}
+.feat.on i{background:var(--teal);border-color:var(--teal);color:#0d1b19}
+.feat b{display:block;font-weight:600;font-size:15px}
+.feat span{display:block;color:#a4ada8;font-size:14px;line-height:1.45;margin-top:2px}
+.feat em{display:none;font-style:normal;color:#7fd9d1;font-size:13px;margin-top:6px}
+.feat.on em{display:block}
+@media(max-width:900px){.hero{grid-template-columns:1fr}.stage{min-height:72vh}.rail{max-height:none;border-left:0;border-top:1px solid #26302c}.dim{margin-left:0}}
+</style>
+<section class="hero">
+  <div class="stage" id="stage">
+    <div class="ttl"><h1>ErgoMouse v2</h1><p data-t="sub"></p></div>
+    <div class="lang" role="group" aria-label="Language"><button id="lEN" aria-pressed="true">EN</button><button id="lVI" aria-pressed="false">VI</button></div>
+    <div class="load" id="load">Loading model…</div>
+    <div id="spots"></div>
+    <div class="toast" id="toast" role="dialog" aria-live="polite">
+      <b data-t="tT"></b><small data-t="tS"></small>
+      <div><button class="go" id="tBreak" data-t="tB"></button><button id="tSnooze" data-t="tZ"></button><button id="tDismiss" data-t="tD"></button></div>
+    </div>
+    <div class="bar">
+      <div class="seg" role="group" aria-label="View" id="views"></div>
+      <div class="seg" role="group" aria-label="Size" id="sizes"></div>
+      <button class="btn go" id="remind" data-t="rem"></button>
+      <button class="btn" id="spin" aria-pressed="true" data-t="spin"></button>
+      <span class="dim" id="dim"></span>
+    </div>
+  </div>
+  <aside class="rail"><h2 data-t="rail"></h2><div id="feats"></div></aside>
+</section>
+
+<style>
+.story{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(24px,4vw,56px);align-items:center}
+.story img{width:100%;border-radius:18px;display:block;aspect-ratio:480/390;object-fit:cover}
+.story figcaption{color:var(--mut);font-size:14px;margin-top:8px}
+.story h2,.ev h2,.pr h2{font-size:clamp(28px,3.2vw,40px)}
+.story p{max-width:62ch}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:20px}
+.steps div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.steps b{display:block;font:700 26px Archivo,sans-serif}
+.steps span{color:var(--mut);font-size:14px}
+@media(max-width:760px){.story{grid-template-columns:1fr}.steps{grid-template-columns:1fr}}
+</style>
+<section class="band"><div class="wrap story">
+  <figure style="margin:0"><img src="clay.jpg" alt="Hand-shaped clay model of the angled mouse"><figcaption data-t="cap"></figcaption></figure>
+  <div>
+    <h2 data-t="stH"></h2>
+    <p data-t="stP"></p>
+    <div class="steps">
+      <div><b>40°</b><span data-t="s1"></span></div>
+      <div><b>122 mm</b><span data-t="s2"></span></div>
+      <div><b>S · M · L</b><span data-t="s3"></span></div>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.ev{border-top:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;margin-top:20px;font-size:15px}
+th{text-align:left;font-weight:600;color:var(--mut);font-size:14px;padding:10px 12px;border-bottom:1px solid var(--line)}
+td{padding:14px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{font-weight:600;width:24%}
+td:last-child{color:var(--mut);font-size:14px;width:26%}
+.note{color:var(--mut);font-size:14px;margin-top:14px;max-width:80ch}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;width:auto!important}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}}
+</style>
+<section class="band ev"><div class="wrap">
+  <h2 data-t="evH"></h2>
+  <table class="stack"><thead><tr><th data-t="c1"></th><th data-t="c2"></th><th data-t="c3"></th></tr></thead><tbody id="evRows"></tbody></table>
+  <p class="note" data-t="evN"></p>
+</div></section>
+
+<style>
+.pr{background:var(--card);border-top:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:20px}
+.grid div{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--bg)}
+.grid b{display:block;font-size:14px;color:var(--mut);font-weight:500}
+.grid span{font-weight:600}
+</style>
+<section class="band pr"><div class="wrap">
+  <h2 data-t="prH"></h2>
+  <div class="grid" id="prGrid"></div>
+  <p class="note" data-t="prN"></p>
+</div></section>
+
+<style>
+.dl{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.dl a{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-decoration:none;font-weight:600}
+.dl a:hover{border-color:var(--ink)}
+.dl a small{font-weight:400;color:var(--mut);margin-left:8px}
+</style>
+<section class="band pr" style="border-top:0;padding-top:0"><div class="wrap">
+  <h3 style="font-size:20px" data-t="dlH"></h3>
+  <div class="dl">
+    <a href="models/ErgoMouse_v2_S.stl" download>STL — S <small>115 × 78 × 55 mm</small></a>
+    <a href="models/ErgoMouse_v2_M.stl" download>STL — M <small>125 × 85 × 60 mm</small></a>
+    <a href="models/ErgoMouse_v2_L.stl" download>STL — L <small>135 × 91 × 65 mm</small></a>
+  </div>
+</div></section>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+{
+// ---------- content ----------
+const T={
+ en:{sub:'An angled mouse with a built-in break reminder — grown from our clay model and two rounds of user research with design students.',
+  rail:'Design changes — tap a number',rem:'Simulate break reminder',spin:'Auto-rotate',
+  tT:"Let's take a break",tS:'60 min of mouse work. Rest your hand for a few minutes.',tB:'Take break',tZ:'Snooze 10 min',tD:'Dismiss',
+  cap:'Clay study (filmed model). The thumb ridge and slope carried over into v2.',
+  stH:'From clay to printable prototype',
+  stP:'The clay model set the posture: a handshake grip with the palm tilted towards the thumb. V2 keeps that familiar silhouette, fixes the issues testers raised and adds the parts the clay could not show — buttons, wheel, shortcut keys and the reminder light.',
+  s1:'palm tilt, inside the 35–45° range all six testers found natural',s2:'long — extended at the front, where the clay felt short',s3:'printable sizes for different hands',
+  evH:'Every change traces back to research',c1:'Change',c2:'What we heard',c3:'Source',
+  evN:'Small sample (6 interviews + 6 round-2 testers, personal network). Ratings are self-reported. V2 is a test prototype: longer use is still needed before claiming it reduces discomfort.',
+  prH:'Print it for hands-on testing',prN:'Print one size first and check fit; the grooves only mark button positions — buttons, wheel and the light are non-working in this print. Lay the flat base on the bed; no supports are needed for most printers (only ~31 mm² overhangs, under the side keys).',
+  views:['3/4','Front','Thumb side','Top'],dlH:'Download print files',dim:'mm (L × W × H)'},
+ vi:{sub:'Chuột nghiêng có nhắc nghỉ tích hợp — phát triển từ mô hình đất sét và hai vòng nghiên cứu người dùng với sinh viên thiết kế.',
+  rail:'Các cải tiến — bấm vào số',rem:'Mô phỏng nhắc nghỉ',spin:'Tự xoay',
+  tT:'Nghỉ tay chút nhé',tS:'Đã dùng chuột 60 phút. Hãy thả lỏng tay vài phút.',tB:'Nghỉ ngay',tZ:'Hoãn 10 phút',tD:'Bỏ qua',
+  cap:'Mô hình đất sét (từ video). Gờ ngón cái và độ nghiêng được giữ lại ở v2.',
+  stH:'Từ đất sét đến mẫu in 3D',
+  stP:'Mẫu đất sét xác định tư thế cầm: kiểu bắt tay, lòng bàn tay nghiêng về phía ngón cái. V2 giữ dáng quen thuộc đó, sửa các điểm người test góp ý và thêm những phần đất sét chưa thể hiện được — nút bấm, con lăn, phím tắt và đèn nhắc nghỉ.',
+  s1:'độ nghiêng lòng bàn tay, trong khoảng 35–45° cả 6 người test đều thấy tự nhiên',s2:'chiều dài — kéo dài phía trước, nơi mẫu đất sét bị ngắn',s3:'ba cỡ in cho các bàn tay khác nhau',
+  evH:'Mỗi cải tiến đều dựa trên nghiên cứu',c1:'Cải tiến',c2:'Điều người dùng nói',c3:'Nguồn',
+  evN:'Mẫu nhỏ (6 phỏng vấn + 6 người test vòng 2, từ người quen). Mức đau là tự đánh giá. V2 là mẫu thử: cần dùng lâu hơn trước khi kết luận giảm khó chịu.',
+  prH:'In ra để mọi người cầm thử',prN:'In một cỡ trước để kiểm tra độ vừa tay; các rãnh chỉ đánh dấu vị trí nút — nút, con lăn và đèn không hoạt động trong bản in này. Đặt mặt đáy phẳng xuống bàn in; đa số máy in không cần support (chỉ ~31 mm² phần nhô, dưới phím bên hông).',
+  views:['3/4','Trước','Cạnh ngón cái','Trên'],dlH:'Tải file in 3D',dim:'mm (D × R × C)'}};
+const F=[
+ {k:'tilt',en:['40° handshake tilt','Palm rotates toward a handshake posture instead of lying flat, easing forearm twist.','R2: all 6 testers said 35–45° “feels natural”; Ellie: “helps relieve tension”.'],
+           vi:['Nghiêng 40° kiểu bắt tay','Lòng bàn tay xoay về tư thế bắt tay thay vì úp phẳng, giảm xoắn cẳng tay.','Vòng 2: cả 6 người đều nói 35–45° “tự nhiên”; Ellie: “giảm căng”.']},
+ {k:'front',en:['Longer front','Body extended to 122 mm so fingertips rest on the buttons, not past them.','Workshop: “mouse slightly too small — needs more length in the front”.'],
+            vi:['Phần trước dài hơn','Thân kéo dài tới 122 mm để đầu ngón tay nằm trọn trên nút.','Workshop: “chuột hơi nhỏ — cần dài thêm phía trước”.']},
+ {k:'wheel',en:['Clear buttons + wheel','Two click buttons on the slope, split by a scroll wheel under the middle finger.','Reviewers asked where the buttons and scroll wheel would go.'],
+            vi:['Nút và con lăn rõ ràng','Hai nút click trên mặt dốc, chia bởi con lăn dưới ngón giữa.','Người góp ý hỏi nút và con lăn đặt ở đâu.']},
+ {k:'side',en:['Undo / Redo keys','Two thumb-reach shortcut keys cut repeated menu clicks.','A reviewer valued Undo/Redo side buttons; P3 & P6 use shortcuts to reduce clicking.'],
+           vi:['Phím Undo / Redo','Hai phím tắt trong tầm ngón cái, giảm click menu lặp lại.','Người góp ý muốn nút Undo/Redo bên hông; P3, P6 dùng phím tắt để bớt click.']},
+ {k:'led',en:['Break-reminder light + vibration','A light strip glows and a small motor vibrates gently when your work interval ends.','Chosen direction: built-in reminder; Jean: “vibration as a notification would help”. One participant forgets breaks near deadlines.'],
+          vi:['Đèn + rung nhắc nghỉ','Dải đèn sáng và motor rung nhẹ khi hết thời gian làm việc đã đặt.','Hướng đã chọn: nhắc nghỉ tích hợp; Jean: “rung để báo sẽ hữu ích”. Một người tham gia hay quên nghỉ gần deadline.']},
+ {k:'snooze',en:['Snooze button','One press postpones the reminder so it never breaks a flow moment.','Holly & Ellie worried reminders could break focus; Jean asked for snooze.'],
+             vi:['Nút hoãn','Bấm một lần để hoãn nhắc nghỉ, không phá mạch làm việc.','Holly và Ellie lo nhắc nghỉ làm mất tập trung; Jean muốn có nút hoãn.']},
+ {k:'thumb',en:['Thumb scoop + rest','A soft hollow and lip keep the thumb relaxed and off the desk.','P2: fingers stiffen after many small adjustments — aim for a lighter grip.'],
+            vi:['Lõm và tựa ngón cái','Chỗ lõm và gờ tựa giữ ngón cái thả lỏng, không chạm bàn.','P2: ngón tay cứng sau nhiều thao tác nhỏ — cần cầm nhẹ tay hơn.']},
+ {k:'pinky',en:['Pinky ledge','A flared base stops the little finger dragging on the desk.','Round 2: a supported hand felt comfortable (Hannah, Isaiah); hand supports reduced discomfort in lab studies (Dennerlein 2014).'],
+            vi:['Gờ ngón út','Đế loe ra giữ ngón út không kéo lê trên bàn.','Vòng 2: tay được đỡ thấy dễ chịu (Hannah, Isaiah); điểm tựa giảm khó chịu trong nghiên cứu (Dennerlein 2014).']}];
+const EV=[
+ [0,'Johnson & Odell 2015; Feathers et al. 2013; Round 2'],[1,'Workshop notes'],[2,'Feedback notes'],[3,'Feedback notes; survey Q10'],
+ [4,'Selected direction; Round 2 (Jean, Isaiah)'],[5,'Round 2 (Holly, Ellie, Jean)'],[6,'Survey P2, P6'],[7,'Round 2; Dennerlein 2014']];
+const PR=[['Material','PLA or PETG'],['Layer height','0.2 mm'],['Infill','15% gyroid'],['Walls','3 perimeters'],['Supports','None (flat base)'],['Orientation','Flat base on the bed']];
+const PRvi=[['Vật liệu','PLA hoặc PETG'],['Độ dày lớp','0,2 mm'],['Infill','15% gyroid'],['Thành','3 lớp viền'],['Support','Không cần (đáy phẳng)'],['Hướng in','Đáy phẳng úp xuống bàn']];
+const SP={"tilt":[-10,6,49],"front":[60,-2,12],"wheel":[32,-3,34.2],"side":[21,31.4,34],"led":[-22,18.2,57.2],"snooze":[-6,-14,31.5],"thumb":[-4,40,20],"pinky":[-5,-38,5]};
+const SIZES=[['S',.92,'115 × 78 × 55'],['M',1,'125 × 85 × 60'],['L',1.08,'135 × 91 × 65']];
+let lang='en',cur=-1,sizeI=1;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function render(){
+  const t=T[lang];document.documentElement.lang=lang;
+  document.querySelectorAll('[data-t]').forEach(e=>{e.textContent=t[e.dataset.t]});
+  $('#feats').innerHTML=F.map((f,i)=>`<button class="feat${i===cur?' on':''}" data-i="${i}"><i>${i+1}</i><div><b>${esc(f[lang][0])}</b><span>${esc(f[lang][1])}</span><em>${esc(f[lang][2])}</em></div></button>`).join('');
+  $('#evRows').innerHTML=EV.map(([i,s])=>`<tr><td>${i+1}. ${esc(F[i][lang][0])}</td><td>${esc(F[i][lang][2])}</td><td>${esc(s)}</td></tr>`).join('');
+  $('#prGrid').innerHTML=(lang==='en'?PR:PRvi).map(([a,b])=>`<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('');
+  $('#views').innerHTML=t.views.map((v,i)=>`<button data-v="${i}" aria-pressed="false">${esc(v)}</button>`).join('');
+  $('#sizes').innerHTML=SIZES.map((s,i)=>`<button data-s="${i}" aria-pressed="${i===sizeI}">${s[0]}</button>`).join('');
+  $('#dim').textContent=`${SIZES[sizeI][2]} ${t.dim}`;
+  $('#lEN').setAttribute('aria-pressed',lang==='en');$('#lVI').setAttribute('aria-pressed',lang==='vi');
+  $('#spots').innerHTML=F.map((f,i)=>`<button class="spot${i===cur?' on':''}" data-i="${i}" aria-label="${esc(f[lang][0])}">${i+1}</button>`).join('');
+  spotEls=[...document.querySelectorAll('.spot')];
+}
+let spotEls=[];
+try{const l=localStorage.getItem('ergo-lang');if(l==='vi'||l==='en')lang=l}catch(e){}
+render();
+
+// ---------- 3D ----------
+const stage=$('#stage');
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.78;renderer.setClearColor(0x1b2421,1);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;
+const cam=new THREE.PerspectiveCamera(32,1,1,3000);
+const ctl=new OrbitControls(cam,renderer.domElement);ctl.enableDamping=true;ctl.minDistance=140;ctl.maxDistance=650;ctl.autoRotate=true;ctl.autoRotateSpeed=1.2;ctl.target.set(0,26,0);
+const sun=new THREE.DirectionalLight(0xfff6ea,1.25);sun.position.set(120,260,160);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-150,right:150,top:150,bottom:-150,near:10,far:800});sun.shadow.radius=6;scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xdfe9e4,0x1b2421,.5));{const fl=new THREE.DirectionalLight(0xdfeeff,.55);fl.position.set(-120,140,-220);scene.add(fl)}
+const ground=new THREE.Mesh(new THREE.CircleGeometry(400,64),new THREE.ShadowMaterial({opacity:.35}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const disc=new THREE.Mesh(new THREE.RingGeometry(88,90,96),new THREE.MeshBasicMaterial({color:0x34433e}));disc.rotation.x=-Math.PI/2;disc.position.y=.2;scene.add(disc);
+const g=new THREE.Group();g.rotation.x=-Math.PI/2;scene.add(g);
+const inner=new THREE.Group();inner.position.set(0,-3,0);g.add(inner);
+const anchors=F.map(f=>{const o=new THREE.Object3D();o.position.set(...SP[f.k]);inner.add(o);return o});
+let mesh=null,ledIdx=[],baseCol=null;
+async function getModel(){const r=await fetch('ergomouse_v2.glb');if(!r.ok)throw 0;const tot=+r.headers.get('Content-Length')||2150000;const rd=r.body.getReader();let got=0,parts=[];
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$('#load').textContent=`Loading model… ${Math.min(99,Math.round(got/tot*100))}%`}
+  return await new Blob(parts).arrayBuffer()}
+getModel().then(buf=>new GLTFLoader().parse(buf,'',gl=>{
+  gl.scene.traverse(o=>{if(o.isMesh){mesh=o;o.castShadow=true;o.receiveShadow=true;
+    o.material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:0,envMapIntensity:.55});
+    o.geometry.computeVertexNormals();}});
+  inner.add(gl.scene);
+  const c=mesh.geometry.attributes.color;baseCol=c.array.slice();
+  const n=c.normalized?1:0;
+  for(let i=0;i<c.count;i++){const r=c.getX(i),gg=c.getY(i),b=c.getZ(i);if(gg>.55&&r<.25&&b>.5)ledIdx.push(i)}
+  $('#load').remove();
+},()=>{$('#load').textContent='Model could not load.'})).catch(()=>{$('#load').textContent='Model could not load.'});
+
+const VIEWS=[[230,170,250],[340,40,0],[30,70,-340],[0,380,1]];
+let fly=null;
+function goView(p,t=[0,26,0]){fly={p:new THREE.Vector3(...p),t:new THREE.Vector3(...t)};}
+goView(VIEWS[0]);cam.position.set(260,200,300);
+function size(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<600?44:32;cam.updateProjectionMatrix();}
+const ro=new ResizeObserver(size);ro.observe(stage);size();
+
+function pick(i){
+  cur=i;render();ctl.autoRotate=false;$('#spin').setAttribute('aria-pressed','false');
+  const wp=anchors[i].getWorldPosition(new THREE.Vector3());
+  const dir=wp.clone().sub(new THREE.Vector3(0,26,0));dir.y=Math.max(dir.y,10);dir.normalize();
+  goView(wp.clone().add(dir.multiplyScalar(250)).toArray(),[wp.x*.6,wp.y*.6+10,wp.z*.6]);
+  const fe=document.querySelector(`.feat[data-i="${i}"]`);fe&&fe.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+document.addEventListener('click',e=>{
+  const f=e.target.closest('.feat,.spot');if(f)return pick(+f.dataset.i);
+  const v=e.target.closest('[data-v]');if(v){ctl.autoRotate=false;$('#spin').setAttribute('aria-pressed','false');return goView(VIEWS[+v.dataset.v])}
+  const s=e.target.closest('[data-s]');if(s){sizeI=+s.dataset.s;render();return}
+});
+$('#lEN').onclick=()=>{lang='en';try{localStorage.setItem('ergo-lang',lang)}catch(e){}render()};
+$('#lVI').onclick=()=>{lang='vi';try{localStorage.setItem('ergo-lang',lang)}catch(e){}render()};
+$('#spin').onclick=()=>{ctl.autoRotate=!ctl.autoRotate;$('#spin').setAttribute('aria-pressed',ctl.autoRotate)};
+ctl.addEventListener('start',()=>{fly=null});
+
+// reminder simulation: light pulse + vibration + on-screen prompt
+let remindT=-1;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+$('#remind').onclick=()=>{remindT=performance.now();pick(4);setTimeout(()=>$('#toast').classList.add('show'),700)};
+const endRem=()=>{remindT=-1;$('#toast').classList.remove('show');setLed(-1)};
+$('#tBreak').onclick=endRem;$('#tDismiss').onclick=endRem;$('#tSnooze').onclick=endRem;
+function setLed(k){if(!mesh)return;const c=mesh.geometry.attributes.color;
+  const n=c.itemSize;
+  for(const i of ledIdx){if(k<0)c.setXYZ(i,baseCol[i*n],baseCol[i*n+1],baseCol[i*n+2]);else c.setXYZ(i,.02+.1*k,.1+.9*k,.09+.83*k)}c.needsUpdate=true;}
+
+const v3=new THREE.Vector3(),ray=new THREE.Raycaster();let fr=0;
+function loop(now){
+  requestAnimationFrame(loop);
+  const s=SIZES[sizeI][1];g.scale.lerp(new THREE.Vector3(s,s,s),.15);
+  if(fly){cam.position.lerp(fly.p,.08);ctl.target.lerp(fly.t,.08);if(cam.position.distanceTo(fly.p)<.5)fly=null}
+  g.position.set(0,0,0);
+  if(remindT>0){const t=(now-remindT)/1000;
+    setLed(.5+.5*Math.sin(t*5));
+    if(!reduce&&t<1.6){g.position.x=Math.sin(t*90)*.9*(1-t/1.6);g.position.z=Math.cos(t*77)*.6*(1-t/1.6)}}
+  ctl.update();renderer.render(scene,cam);
+  const w=stage.clientWidth,h=stage.clientHeight;fr++;
+  anchors.forEach((a,i)=>{const el=spotEls[i];if(!el)return;a.getWorldPosition(v3);
+    const d=cam.position.distanceTo(v3);const p=v3.clone().project(cam);
+    el.style.left=((p.x+1)/2*w)+'px';el.style.top=((1-p.y)/2*h)+'px';
+    let hid=el.classList.contains('hid');if(mesh&&fr%10===0){ray.set(cam.position,v3.clone().sub(cam.position).normalize());const hit=ray.intersectObject(mesh,false)[0];hid=hit&&hit.distance<d-4}
+    el.classList.toggle('hid',hid)});
+}
+requestAnimationFrame(loop);
+window.__ergo={goView,pick,VIEWS};
+}
+</script>
+</body>
+</html>
